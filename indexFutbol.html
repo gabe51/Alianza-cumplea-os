@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>¡Feliz Cumpleaños Papá! - Alianza Lima</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Arial:wght@700&display=swap');
+        
+        * {
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            font-family: 'Fredoka One', cursive;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: 
+                linear-gradient(90deg, #228B22 0%, #32CD32 50%, #228B22 100%),
+                repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 48px,
+                    rgba(255,255,255,0.1) 48px,
+                    rgba(255,255,255,0.1) 52px
+                );
+        }
+
+        #field {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            border: 4px solid white;
+        }
+
+        #player {
+            width: 35px;
+            height: 35px;
+            background: #003f7f;
+            border: 3px solid #ffffff;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        #player::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            background: #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            top: 7px;
+            left: 14px;
+        }
+
+        .enemy {
+            width: 30px;
+            height: 30px;
+            background: #dc3545;
+            border: 2px solid #ffffff;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute;
+            transition: all 0.1s ease;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .enemy::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            background: #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            top: 5px;
+            left: 12px;
+        }
+
+        #goal {
+            width: 100px;
+            height: 60px;
+            border: 4px solid white;
+            border-bottom: none;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        #goal::before {
+            content: '⚽';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            grid-template-areas: 
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(0, 63, 127, 0.9);
+            border: 3px solid white;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        #leftBtn { grid-area: left; }
+        #rightBtn { grid-area: right; }
+        #upBtn { grid-area: up; }
+        #downBtn { grid-area: down; }
+
+        .control-btn:hover,
+        .control-btn:active {
+            background: rgba(0, 63, 127, 1);
+            transform: scale(1.1);
+        }
+
+        .control-btn.pressed {
+            background: #ffffff;
+            color: #003f7f;
+            transform: scale(0.95);
+        }
+
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        #celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #003f7f, #ffffff, #003f7f);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: celebrationBg 3s infinite;
+        }
+
+        @keyframes celebrationBg {
+            0%, 100% { background: linear-gradient(45deg, #003f7f, #ffffff, #003f7f); }
+            50% { background: linear-gradient(45deg, #ffffff, #003f7f, #ffffff); }
+        }
+
+        #cake {
+            font-size: 120px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0px) scale(1); }
+            to { transform: translateY(-20px) scale(1.1); }
+        }
+
+        #message {
+            font-size: 32px;
+            color: #003f7f;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #team-logo {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            color: rgba(255,255,255,0.1);
+            font-weight: bold;
+            z-index: 1;
+        }
+
+        .firework {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #FFD700;
+            border-radius: 50%;
+            animation: firework 2s ease-out infinite;
+        }
+
+        @keyframes firework {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(20); opacity: 0; }
+        }
+
+        #restartBtn {
+            background: #28a745;
+            border: 3px solid white;
+            color: white;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: 'Fredoka One', cursive;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        #restartBtn:hover,
+        #restartBtn:active {
+            background: #34ce57;
+            transform: scale(1.1);
+        }
+
+        #instructions {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+        }
+
+        .alianza-colors {
+            background: linear-gradient(45deg, #003f7f 25%, transparent 25%), 
+                        linear-gradient(-45deg, #003f7f 25%, transparent 25%), 
+                        linear-gradient(45deg, transparent 75%, #003f7f 75%), 
+                        linear-gradient(-45deg, transparent 75%, #003f7f 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* Joystick virtual */
+        #joystick {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255,255,255,0.2);
+            border: 3px solid rgba(255,255,255,0.5);
+            border-radius: 50%;
+            display: none;
+            z-index: 100;
+        }
+
+        #joystickKnob {
+            width: 40px;
+            height: 40px;
+            background: #003f7f;
+            border: 2px solid white;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.1s ease;
+        }
+
+        #tapArea {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        @media (max-width: 768px) {
+            #controls {
+                display: none;
+            }
+            
+            #joystick {
+                display: block;
+            }
+            
+            #team-logo {
+                font-size: 40px;
+            }
+            
+            #message {
+                font-size: 24px;
+                padding: 0 20px;
+            }
+            
+            #cake {
+                font-size: 80px;
+            }
+        }
+
+        /* Efectos de vibración para móvil */
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="field">
+            <div id="team-logo">ALIANZA LIMA</div>
+            <div id="score">Goles: <span id="scoreValue">0</span></div>
+            <div id="player"></div>
+            <div id="goal"></div>
+            <div id="instructions">
+                <h2>¡Esquiva a los jugadores rivales!</h2>
+                <p>Llega al arco para marcar el gol</p>
+                <p>🖱️ PC: Usa las flechas del teclado o botones</p>
+                <p>📱 Móvil: Toca la pantalla para moverte</p>
+            </div>
+            
+            <!-- Área táctil para móviles -->
+            <div id="tapArea"></div>
+            
+            <!-- Joystick virtual -->
+            <div id="joystick">
+                <div id="joystickKnob"></div>
+            </div>
+        </div>
+        
+        <!-- Controles tradicionales -->
+        <div id="controls">
+            <button class="control-btn" id="leftBtn">←</button>
+            <button class="control-btn" id="upBtn">↑</button>
+            <button class="control-btn" id="downBtn">↓</button>
+            <button class="control-btn" id="rightBtn">→</button>
+        </div>
+    </div>
+
+    <div id="celebration">
+        <div id="cake">🎂</div>
+        <div id="message">¡FELIZ CUMPLEAÑOS PAPÁ!</div>
+        <div style="color: #003f7f; font-size: 24px; margin-bottom: 30px;">⚽ ¡GOLAZO DE ALIANZA LIMA! ⚽</div>
+        <button id="restartBtn">¡Jugar Otra Vez!</button>
+    </div>
+
+    <script>
+        const player = document.getElementById('player');
+        const goal = document.getElementById('goal');
+        const scoreElement = document.getElementById('scoreValue');
+        const celebration = document.getElementById('celebration');
+        const field = document.getElementById('field');
+        const instructions = document.getElementById('instructions');
+        const tapArea = document.getElementById('tapArea');
+        const joystick = document.getElementById('joystick');
+        const joystickKnob = document.getElementById('joystickKnob');
+        
+        let playerPos = { x: 50, y: window.innerHeight - 90 };
+        let enemies = [];
+        let score = 0;
+        let gameStarted = false;
+        let gameSpeed = 2;
+        let isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        let isJoystickActive = false;
+        let joystickCenter = { x: 0, y: 0 };
+        
+        // Detectar si es dispositivo móvil
+        function detectMobile() {
+            return window.innerWidth <= 768 || isMobile;
+        }
+        
+        // Vibración para móviles (si está disponible)
+        function vibrate(duration = 50) {
+            if (navigator.vibrate && isMobile) {
+                navigator.vibrate(duration);
+            }
+        }
+        
+        // Posicionar jugador inicial
+        function updatePlayerPosition() {
+            player.style.left = playerPos.x + 'px';
+            player.style.top = playerPos.y + 'px';
+        }
+        
+        // Crear enemigo
+        function createEnemy() {
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy';
+            
+            // Evitar que aparezcan muy cerca del jugador o del arco
+            let x, y;
+            do {
+                x = Math.random() * (window.innerWidth - 100) + 50;
+                y = Math.random() * (window.innerHeight - 200) + 100;
+            } while (
+                (Math.abs(x - playerPos.x) < 100 && Math.abs(y - playerPos.y) < 100) ||
+                (x > window.innerWidth - 150 && y < 120)
+            );
+            
+            enemy.style.left = x + 'px';
+            enemy.style.top = y + 'px';
+            field.appendChild(enemy);
+            
+            enemies.push({
+                element: enemy,
+                x: x,
+                y: y,
+                dx: (Math.random() - 0.5) * 3,
+                dy: (Math.random() - 0.5) * 3
+            });
+        }
+        
+        // Mover enemigos
+        function moveEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.dx * gameSpeed;
+                enemy.y += enemy.dy * gameSpeed;
+                
+                // Rebotar en bordes
+                if (enemy.x <= 0 || enemy.x >= window.innerWidth - 30) enemy.dx *= -1;
+                if (enemy.y <= 0 || enemy.y >= window.innerHeight - 30) enemy.dy *= -1;
+                
+                enemy.element.style.left = enemy.x + 'px';
+                enemy.element.style.top = enemy.y + 'px';
+            });
+        }
+        
+        // Detectar colisiones
+        function checkCollisions() {
+            const playerRect = {
+                x: playerPos.x,
+                y: playerPos.y,
+                width: 35,
+                height: 35
+            };
+            
+            // Colisión con enemigos
+            enemies.forEach(enemy => {
+                const enemyRect = {
+                    x: enemy.x,
+                    y: enemy.y,
+                    width: 30,
+                    height: 30
+                };
+                
+                if (playerRect.x < enemyRect.x + enemyRect.width &&
+                    playerRect.x + playerRect.width > enemyRect.x &&
+                    playerRect.y < enemyRect.y + enemyRect.height &&
+                    playerRect.y + playerRect.height > enemyRect.y) {
+                    
+                    // Vibrar en colisión
+                    vibrate(100);
+                    
+                    // Reiniciar posición
+                    playerPos.x = 50;
+                    playerPos.y = window.innerHeight - 90;
+                    updatePlayerPosition();
+                    
+                    // Efecto visual de colisión
+                    player.style.background = '#ff6b6b';
+                    player.classList.add('shake');
+                    setTimeout(() => {
+                        player.style.background = '#003f7f';
+                        player.classList.remove('shake');
+                    }, 500);
+                }
+            });
+            
+            // Colisión con el arco
+            const goalRect = {
+                x: window.innerWidth - 120,
+                y: 20,
+                width: 100,
+                height: 60
+            };
+            
+            if (playerRect.x < goalRect.x + goalRect.width &&
+                playerRect.x + playerRect.width > goalRect.x &&
+                playerRect.y < goalRect.y + goalRect.height &&
+                playerRect.y + playerRect.height > goalRect.y) {
+                
+                score++;
+                scoreElement.textContent = score;
+                
+                // Vibrar en gol
+                vibrate([100, 50, 100]);
+                
+                // ¡GOL! Mostrar celebración
+                showCelebration();
+                
+                // Reiniciar posición
+                playerPos.x = 50;
+                playerPos.y = window.innerHeight - 90;
+                updatePlayerPosition();
+                
+                // Aumentar dificultad
+                gameSpeed += 0.3;
+            }
+        }
+        
+        // Mostrar celebración
+        function showCelebration() {
+            celebration.style.display = 'flex';
+            
+            // Crear fuegos artificiales
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    createFirework();
+                }, i * 100);
+            }
+        }
+        
+        // Crear fuego artificial
+        function createFirework() {
+            const firework = document.createElement('div');
+            firework.className = 'firework';
+            firework.style.left = Math.random() * window.innerWidth + 'px';
+            firework.style.top = Math.random() * window.innerHeight + 'px';
+            firework.style.background = `hsl(${Math.random() * 360}, 100%, 60%)`;
+            celebration.appendChild(firework);
+            
+            setTimeout(() => {
+                firework.remove();
+            }, 2000);
+        }
+        
+        // Mover jugador
+        function movePlayer(direction) {
+            if (!gameStarted) {
+                gameStarted = true;
+                instructions.style.display = 'none';
+                // Crear enemigos iniciales
+                for (let i = 0; i < 3; i++) {
+                    createEnemy();
+                }
+                gameLoop();
+            }
+            
+            const speed = detectMobile() ? 25 : 20;
+            switch (direction) {
+                case 'up':
+                    playerPos.y = Math.max(0, playerPos.y - speed);
+                    break;
+                case 'down':
+                    playerPos.y = Math.min(window.innerHeight - 35, playerPos.y + speed);
+                    break;
+                case 'left':
+                    playerPos.x = Math.max(0, playerPos.x - speed);
+                    break;
+                case 'right':
+                    playerPos.x = Math.min(window.innerWidth - 35, playerPos.x + speed);
+                    break;
+            }
+            updatePlayerPosition();
+        }
+        
+        // Controles táctiles
+        function handleTouch(e) {
+            e.preventDefault();
+            
+            if (!gameStarted) {
+                gameStarted = true;
+                instructions.style.display = 'none';
+                for (let i = 0; i < 3; i++) {
+                    createEnemy();
+                }
+                gameLoop();
+                return;
+            }
+            
+            const touch = e.touches[0] || e.changedTouches[0];
+            const touchX = touch.clientX;
+            const touchY = touch.clientY;
+            
+            const playerCenterX = playerPos.x + 17.5;
+            const playerCenterY = playerPos.y + 17.5;
+            
+            const deltaX = touchX - playerCenterX;
+            const deltaY = touchY - playerCenterY;
+            
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            if (distance > 20) { // Zona muerta para evitar movimientos muy pequeños
+                const speed = detectMobile() ? 25 : 20;
+                
+                if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                    // Movimiento horizontal
+                    if (deltaX > 0) {
+                        movePlayer('right');
+                    } else {
+                        movePlayer('left');
+                    }
+                } else {
+                    // Movimiento vertical
+                    if (deltaY > 0) {
+                        movePlayer('down');
+                    } else {
+                        movePlayer('up');
+                    }
+                }
+            }
+        }
+        
+        // Event listeners para controles táctiles
+        if (detectMobile()) {
+            tapArea.addEventListener('touchstart', handleTouch, { passive: false });
+            tapArea.addEventListener('touchmove', handleTouch, { passive: false });
+            
+            // Prevenir zoom y scroll
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            
+            document.addEventListener('touchend', (e) => {
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+        
+        // Event listeners para botones (escritorio y móvil)
+        function addButtonListeners() {
+            const buttons = {
+                'leftBtn': 'left',
+                'rightBtn': 'right',
+                'upBtn': 'up',
+                'downBtn': 'down'
+            };
+            
+            Object.entries(buttons).forEach(([id, direction]) => {
+                const btn = document.getElementById(id);
+                
+                // Mouse events
+                btn.addEventListener('mousedown', () => {
+                    btn.classList.add('pressed');
+                    movePlayer(direction);
+                });
+                btn.addEventListener('mouseup', () => btn.classList.remove('pressed'));
+                btn.addEventListener('mouseleave', () => btn.classList.remove('pressed'));
+                
+                // Touch events
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    btn.classList.add('pressed');
+                    movePlayer(direction);
+                    vibrate(30);
+                });
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    btn.classList.remove('pressed');
+                });
+            });
+        }
+        
+        addButtonListeners();
+        
+        // Event listeners para teclado
+        document.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    movePlayer('up');
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    e.preventDefault();
+                    movePlayer('down');
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    e.preventDefault();
+                    movePlayer('left');
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    e.preventDefault();
+                    movePlayer('right');
+                    break;
+            }
+        });
+        
+        // Reiniciar juego
+        document.getElementById('restartBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            celebration.style.display = 'none';
+            
+            // Limpiar enemigos
+            enemies.forEach(enemy => enemy.element.remove());
+            enemies = [];
+            
+            // Resetear velocidad
+            gameSpeed = 2;
+            
+            // Crear nuevos enemigos
+            for (let i = 0; i < Math.min(3 + Math.floor(score / 3), 8); i++) {
+                createEnemy();
+            }
+            
+            vibrate(50);
+        });
+        
+        // Agregar evento táctil al botón de reinicio
+        document.getElementById('restartBtn').addEventListener('touchend', (e) => {
+            e.preventDefault();
+            celebration.style.display = 'none';
+            
+            enemies.forEach(enemy => enemy.element.remove());
+            enemies = [];
+            gameSpeed = 2;
+            
+            for (let i = 0; i < Math.min(3 + Math.floor(score / 3), 8); i++) {
+                createEnemy();
+            }
+            
+            vibrate(50);
+        });
+        
+        // Loop principal del juego
+        function gameLoop() {
+            if (gameStarted && celebration.style.display !== 'flex') {
+                moveEnemies();
+                checkCollisions();
+                
+                // Agregar enemigo ocasionalmente
+                if (Math.random() < 0.005 && enemies.length < 8) {
+                    createEnemy();
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Inicializar
+        updatePlayerPosition();
+        
+        // Ajustar tamaño en cambio de ventana
+        window.addEventListener('resize', () => {
+            playerPos.y = Math.min(playerPos.y, window.innerHeight - 35);
+            playerPos.x = Math.min(playerPos.x, window.innerWidth - 35);
+            updatePlayerPosition();
+        });
+        
+        // Prevenir comportamientos predeterminados del navegador móvil
+        document.addEventListener('touchstart', (e) => {
+            // Solo prevenir si es en el área de juego
+            if (e.target.closest('#gameContainer')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        document.addEventListener('touchmove', (e) => {
+            if (e.target.closest('#gameContainer')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Ocultar la barra de direcciones en móviles
+        if (detectMobile()) {
+            setTimeout(() => {
+                window.scrollTo(0, 1);
+            }, 100);
+        }
+    </script>
+</body>
+</html>
